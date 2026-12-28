@@ -144,7 +144,7 @@
     $('score').replaceChildren(...(v.score || []).map(t => Object.assign(document.createElement('span'), { textContent: t })));
     $('form').hidden = QUIET.includes(app.screen);
     $('typed').inputMode = app.asking ? 'numeric' : 'text';
-    box.classList.toggle('single', v.buttons.length < 7 && !v.q);
+    box.classList.toggle('single', v.buttons.length < 7);
     // Düğmeleri yerinde güncelle ki ekran okuyucunun odağı kaybolmasın.
     while (box.children.length > v.buttons.length) box.lastChild.remove();
     v.buttons.forEach((b, i) => {

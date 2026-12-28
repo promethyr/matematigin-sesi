@@ -195,11 +195,11 @@
   // ---------- Uygulama ----------
   const WELCOME = 'Merhaba! Matematiğin Sesi’ne hoş geldin. Burada matematik öğrenebilir, soru çözebilir veya yarışma yapabilirsin. '
     + 'Seçimini ve cevaplarını sesli söyle. Yardım almak için ‘yardım’, soruyu yeniden dinlemek için ‘tekrar et’ diyebilirsin. Hazırsan başlayalım!';
-  const MENU = 'Ana menü. Seçenekler: Konu öğren. Soru çöz. Yarışma. Başarılarım. Ayarlar. Yardım. Hangisini istersin?';
+  const MENU = 'Ana menü. Seçenekler: Konu öğren. Soru çöz. Yarışma. Yardım. Hangisini istersin?';
   const COMMAND_LIST = 'Şu komutları kullanabilirsin: '
     + 'Başla. Tekrar et. Daha yavaş. Daha hızlı. İpucu ver. Sonraki soru. Yardım. Ana menüye dön. Mola. Bitir.';
   const HELP = 'Yardım. Soruyu dinle ve cevabını söyle. ' + COMMAND_LIST + ' '
-    + 'Kolay, orta veya zor diyerek seviyeyi değiştirebilirsin. '
+    + 'Kolay, orta veya zor diyerek seviyeyi değiştirebilirsin. Kaç doğru yaptığını duymak için başarılarım, ses ve diğer seçenekler için ayarlar de. '
     + 'Mikrofon düğmesi ekranın en altındadır. Ben konuşurken ona dokunursan susarım ve seni dinlerim.';
   const PRAISE = ['Tebrikler! Doğru cevap.', 'Harika gidiyorsun! Doğru cevap.', 'Çok güzel! Doğru cevap.', 'Aferin! Doğru cevap.'];
   const COURAGE = ['Bu cevap doğru değil.', 'Olmadı ama başarabilirsin!', 'Henüz değil, çok uğraşıyorsun!'];
@@ -407,7 +407,7 @@
           return this.say('Hangi konuyu öğrenmek istersin? Toplama, çıkarma, çarpma veya bölme diyebilirsin.');
         case 'solve': return this.startSolve();
         case 'race': this.screen = 'racePick'; this.q = null;
-          return this.say('Yarışma. Bilgisayarla mı, arkadaşınla mı yarışmak istersin?');
+          return this.say('Yarışma. Bilgisayarla mı, arkadaşınla mı yarışmak istersin? Süre sınırı istersen önce süreli de.');
         case 'computer': case 'friend':
           if (['racePick', 'raceEnd', 'menu'].includes(this.screen)) return this.startRace(cmd);
           break;
@@ -475,25 +475,25 @@
     view() {
       const b = (label, color, say, on) => ({ label, color: color || 'plain', say: say || label, on });
       const qButtons = this.phase === 'after'
-        ? [b(this.screen === 'learn' ? 'Bir örnek daha' : 'Sonraki soru', 'yellow'), b('Mola'), b('Bitir')]
-        : [b('Tekrar et'), b('İpucu ver'), b('Daha yavaş'), b('Sonraki soru', 'yellow'), b('Mola'), b('Bitir')];
+        ? [b(this.screen === 'learn' ? 'Bir örnek daha' : 'Sonraki soru', 'yellow')]
+        : [b('Tekrar et'), b('İpucu ver'), b('Sonraki soru', 'yellow')];
       const home = b('Ana menüye dön', 'purple');
       const s = this.set;
       switch (this.screen) {
         case 'welcome': return { title: 'Matematiğin Sesi', buttons: [b('Başla', 'yellow'), b('Ekran okuyucuyla başla', 'blue')] };
-        case 'menu': return { title: 'Ana menü', buttons: [b('Konu öğren', 'green'), b('Soru çöz', 'blue'), b('Yarışma', 'yellow'), b('Başarılarım', 'green'), b('Ayarlar', 'blue'), b('Yardım', 'purple')] };
+        case 'menu': return { title: 'Ana menü', buttons: [b('Konu öğren', 'green'), b('Soru çöz', 'blue'), b('Yarışma', 'yellow'), b('Yardım', 'purple')] };
         case 'learnPick': return { title: 'Konu öğren', buttons: [b('Toplama', 'green'), b('Çıkarma', 'blue'), b('Çarpma', 'yellow'), b('Bölme', 'purple'), home] };
         case 'learn': return { title: 'Konu öğren', sub: OPS[this.op].name, q: this.q.show, buttons: [...qButtons, home] };
         case 'solve': return { title: 'Soru çöz', sub: `Soru ${this.count}`, q: this.q.show, story: this.q.story, buttons: [...qButtons, home] };
-        case 'racePick': return { title: 'Yarışma', buttons: [b('Bilgisayarla', 'blue'), b('Arkadaşımla', 'green'), b('Süresiz', 'plain', 'süresiz', !s.timed), b('Süreli', 'plain', 'süreli', s.timed), home] };
+        case 'racePick': return { title: 'Yarışma', buttons: [b('Bilgisayarla', 'blue'), b('Arkadaşımla', 'green'), home] };
         case 'race': {
           const r = this.race, pc = r.rival === 'computer';
           return { title: 'Yarışma', score: [`${pc ? 'Sen' : 'Birinci oyuncu'}: ${r.me} puan`, `${pc ? 'Rakibin' : 'İkinci oyuncu'}: ${r.other} puan`],
             sub: `Soru ${r.round} / ${RACE_LENGTH}` + (pc ? '' : ` – ${r.turn ? 'ikinci' : 'birinci'} oyuncu`), q: this.q.show,
-            buttons: [b('Tekrar et'), b('Sonraki soru', 'yellow'), b('Mola'), b('Bitir'), home] };
+            buttons: [b('Tekrar et'), b('Sonraki soru', 'yellow'), home] };
         }
         case 'raceEnd': return { title: 'Yarışma bitti', score: [this.scoreText()], buttons: [b('Yeniden yarış', 'yellow', 'evet'), home] };
-        case 'stats': return { title: 'Başarılarım', buttons: [b('Tekrar et'), b('Soru çöz', 'blue'), home] };
+        case 'stats': return { title: 'Başarılarım', buttons: [b('Tekrar et'), home] };
         case 'settings': return { title: 'Ayarlar', buttons: [
           ...LEVELS.map(l => b(l[0].toLocaleUpperCase('tr') + l.slice(1), 'green', l, s.level === l)),
           ...[['+', 'Toplama'], ['-', 'Çıkarma'], ['*', 'Çarpma'], ['/', 'Bölme'], ['mix', 'Karışık']].map(([t, l]) => b(l, 'blue', l, s.topic === t)),
