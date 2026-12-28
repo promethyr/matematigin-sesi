@@ -7,7 +7,6 @@
   const synth = window.speechSynthesis;
   const QUIET = ['welcome', 'break', 'done'];           // bu ekranlarda mikrofon kendiliğinden açılmaz
   const TIME_LIMIT = 30000;
-  const PITCH = 1.25;                                   // okuma sesini karşılama kaydının tonuna (262 Hz) yaklaştırır
 
   // Karşılama metni kayıttan çalınır; kayıt yüklenemezse okuma sesi devreye girer.
   let greeting = null;
@@ -21,7 +20,9 @@
   let rec = null, silent = 0, micBlocked = false, timer = 0, watchdog = 0, audio = null, shownScreen = null, current = null;
 
   // ---------- Hoparlör ----------
-  const voices = () => (synth ? synth.getVoices() : []).filter(v => /^tr/i.test(v.lang));
+  // En doğal ses başa gelir: önce Microsoft'un doğal sesleri (Edge), sonra cihazın geliştirilmiş sesleri.
+  const quality = v => (/natural|neural/i.test(v.name) ? 3 : /premium|enhanced|gelişmiş|geliştirilmiş|siri/i.test(v.name + v.voiceURI) ? 2 : /google|online/i.test(v.name) ? 1 : 0);
+  const voices = () => (synth ? synth.getVoices() : []).filter(v => /^tr/i.test(v.lang)).sort((a, b) => quality(b) - quality(a));
   if (synth) synth.getVoices();                         // Chrome sesleri geç yükler
 
   function pieces(text) {                               // uzun metin bazı tarayıcılarda yarıda kesilir
@@ -50,7 +51,7 @@
     setState('speaking');
     if (text === MS.WELCOME && greeting && !greeting.error && !noRecording) return playGreeting(mine, done, () => say(text, then, true));
     const list = pieces(text), tr = voices();
-    const voice = tr.find(v => v.name === app.set.voice) || tr[0];
+    let voice = tr.find(v => v.name === app.set.voice) || tr[0];
     let i = 0;
     const step = () => {
       if (mine !== turn) return;
@@ -60,9 +61,15 @@
       const go = () => { if (!ended) { ended = true; clearTimeout(watchdog); step(); } };
       const u = current = new SpeechSynthesisUtterance(part);
       u.lang = 'tr-TR'; if (voice) u.voice = voice;
-      u.rate = app.set.rate; u.pitch = app.set.deep ? 0.7 : PITCH;
+      u.rate = app.set.rate; u.pitch = app.set.deep ? 0.7 : 1;
       u.onend = go;
-      u.onerror = e => (e.error === 'not-allowed' && mine === turn ? needTouch() : go());
+      u.onerror = e => {
+        if (mine !== turn) return;
+        if (e.error === 'not-allowed') return needTouch();
+        const local = voice && voice.localService === false && tr.find(v => v.localService);
+        if (local && !ended) { voice = local; i--; }     // internet sesi çalışmadı: aynı cümleyi cihazın sesiyle oku
+        go();
+      };
       watchdog = setTimeout(go, 4000 + part.length * 200 / app.set.rate);   // ses motoru takılırsa devam et
       synth.speak(u);
     };
