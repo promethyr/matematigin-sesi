@@ -1,6 +1,6 @@
 // İnternet yokken de uygulamanın açılmasını sağlar. (Ses tanıma yine internet isteyebilir.)
-const CACHE = 'matematigin-sesi-10';
-const FILES = ['./', 'index.html', 'style.css', 'core.js', 'app.js', 'manifest.webmanifest', 'ikon-192.png', 'ikon-512.png'];
+const CACHE = 'matematigin-sesi-13';
+const FILES = ['./', 'index.html', 'style.css', 'core.js', 'app.js', 'manifest.webmanifest', 'ikon-192.png', 'ikon-512.png', 'giris-sesi.m4a'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(
   caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('matematigin-sesi-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));

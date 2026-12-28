@@ -150,7 +150,8 @@
     return q;
   }
 
-  function hintFor({ op, a, b, answer }) {
+  function hintFor({ op, a, b, answer, hint }) {
+    if (hint) return hint;
     if (op === '+') {
       const big = b >= 100 ? Math.floor(b / 100) * 100 : Math.floor(b / 10) * 10;
       if (big && b - big) return `İkinci sayıyı parçala. ${a} artı ${big}, ${a + big} eder. Şimdi ${b - big} daha ekle.`;
@@ -198,6 +199,70 @@
       + `Çıkarmamız gereken ${b - (a - 10)} daha var. 10 eksi ${b - (a - 10)}, ${a - b} eder. Yani ${a} eksi ${b}, ${a - b} eder.`;
   }
 
+  // ---------- Zihinden matematik ----------
+  // steps: çözümün adımları (sonuncusu cevabı söyler). tip: ipucunda son adımın yerine geçen yönlendirme.
+  const tensOf = n => Math.floor(n / 10) * 10;
+  const MENTAL = [
+    { name: 'onlukları ve birlikleri ayırma', op: '+', first: [47, 35],
+      why: 'Önce onlukları, sonra birlikleri toplarız.',
+      make: int => [int(2, 6) * 10 + int(1, 9), int(2, 6) * 10 + int(1, 9)],
+      steps: (a, b) => { const t = tensOf(a) + tensOf(b), u = a % 10 + b % 10;
+        return [`${tensOf(a)} artı ${tensOf(b)}, ${t} eder.`, `${a % 10} artı ${b % 10}, ${u} eder.`, `${t} artı ${u}, ${a + b} eder.`]; },
+      tip: () => 'Şimdi bu iki sonucu topla.' },
+    { name: 'toplarken yuvarlama', op: '+', first: [56, 29],
+      why: 'Sonu 9 olan sayıyı toplamak için onu bir sonraki onluğa yuvarlarız.',
+      make: int => [int(2, 8) * 10 + int(1, 8), int(1, 7) * 10 + 9],
+      steps: (a, b) => [`${b} yerine ${b + 1} ekleyelim.`, `${a} artı ${b + 1}, ${a + b + 1} eder.`,
+        `1 fazla ekledik, onu geri çıkarırız. ${a + b + 1} eksi 1, ${a + b} eder.`],
+      tip: () => '1 fazla ekledik. Şimdi 1 çıkar.' },
+    { name: 'parça parça çıkarma', op: '-', first: [85, 32],
+      why: 'Çıkaracağımız sayının önce onluklarını, sonra birliklerini çıkarırız.',
+      make: int => { const b = int(1, 5) * 10 + int(1, 8); return [b + int(12, 60), b]; },
+      steps: (a, b) => [`${a} eksi ${tensOf(b)}, ${a - tensOf(b)} eder.`, `${a - tensOf(b)} eksi ${b % 10}, ${a - b} eder.`],
+      tip: (a, b) => `Şimdi ${b % 10} daha çıkar.` },
+    { name: 'çıkarırken yuvarlama', op: '-', first: [74, 19],
+      why: 'Sonu 9 olan sayıyı çıkarmak için onu bir sonraki onluğa yuvarlarız.',
+      make: int => { const b = int(1, 6) * 10 + 9; return [b + int(12, 60), b]; },
+      steps: (a, b) => [`${b} yerine ${b + 1} çıkaralım.`, `${a} eksi ${b + 1}, ${a - b - 1} eder.`,
+        `1 fazla çıkardık, onu geri ekleriz. ${a - b - 1} artı 1, ${a - b} eder.`],
+      tip: () => '1 fazla çıkardık. Şimdi 1 ekle.' },
+    { name: 'parçalayarak çarpma', op: '*', first: [14, 6],
+      why: 'Büyük sayıyı onluk ve birlik olarak ayırır, ikisini de çarparız.',
+      make: int => [int(1, 3) * 10 + int(1, 9), int(3, 8)],
+      steps: (a, b) => { const t = tensOf(a) * b, u = a % 10 * b;
+        return [`${tensOf(a)} çarpı ${b}, ${t} eder.`, `${a % 10} çarpı ${b}, ${u} eder.`, `${t} artı ${u}, ${a * b} eder.`]; },
+      tip: () => 'Şimdi bu iki sonucu topla.' },
+    { name: '5 ile kolay çarpma', op: '*', first: [18, 5],
+      why: '5 sayısı, 10 sayısının yarısıdır. Bu yüzden 10 ile çarpar, sonra yarısını alırız.',
+      make: int => [int(6, 24) * 2, 5],
+      steps: a => [`${a} çarpı 10, ${a * 10} eder.`, `${a * 10} sayısının yarısı ${a * 5} eder.`],
+      tip: () => 'Şimdi bu sayının yarısını bul.' },
+    { name: '9 ile kolay çarpma', op: '*', first: [13, 9],
+      why: '9 sayısı, 10 sayısından 1 eksiktir. Bu yüzden 10 ile çarpar, sonra sayının kendisini bir kez çıkarırız.',
+      make: int => [int(11, 25), 9],
+      steps: a => [`${a} çarpı 10, ${a * 10} eder.`, `${a * 10} eksi ${a}, ${a * 9} eder.`],
+      tip: a => `Şimdi ${a} çıkar.` },
+    { name: 'parçalayarak bölme', op: '/', first: [84, 6],
+      why: 'Sayıyı, kolay bölünen iki parçaya ayırırız.',
+      make: int => { const b = int(3, 9); return [b * int(11, 19), b]; },
+      steps: (a, b) => { const r = a - 10 * b;
+        return [`${a} sayısını ${10 * b} ve ${r} olarak ayıralım.`, `${10 * b} bölü ${b}, 10 eder.`, `${r} bölü ${b}, ${r / b} eder.`, `10 artı ${r / b}, ${a / b} eder.`]; },
+      tip: () => 'Şimdi bu iki sonucu topla.' }
+  ];
+  // Bir yöntemin anlatımı ve aynı yöntemle çözülecek yeni bir soru
+  function mentalLesson(way, rnd, first) {
+    const m = MENTAL[way], int = (lo, hi) => lo + Math.floor(rnd() * (hi - lo + 1));
+    const [a, b] = first ? m.first : m.make(int);
+    let c, d;
+    do [c, d] = m.make(int); while (c === a && d === b);
+    const o = OPS[m.op], answer = { '+': c + d, '-': c - d, '*': c * d, '/': c / d }[m.op];
+    return {
+      lesson: `Yöntemimiz: ${m.name}. ${m.why} ${a} ${o.say} ${b} işlemini yapalım. ${m.steps(a, b).join(' ')}`,
+      q: { op: m.op, a: c, b: d, answer, text: `${c} ${o.say} ${d} kaç eder?`, show: `${c} ${o.sign} ${d} = ?`,
+        hint: `${m.steps(c, d).slice(0, -1).join(' ')} ${m.tip(c, d)}` }
+    };
+  }
+
   // ---------- Uygulama ----------
   const WELCOME = 'Merhaba! Matematiğin Sesi’ne hoş geldin. Burada matematik öğrenebilir, soru çözebilir veya yarışma yapabilirsin. '
     + 'Seçimini ve cevaplarını sesli söyle. Yardım almak için ‘yardım’, soruyu yeniden dinlemek için ‘tekrar et’ diyebilirsin. Hazırsan başlayalım!';
@@ -227,6 +292,7 @@
       this.session = { n: 0, ok: 0 };
       this.last = '';
       this.lessonsSeen = {};
+      this.way = null;                             // zihinden matematik yöntemi; null: tek işlem anlatımı
     }
     save() { this.io.save({ set: this.set, log: this.log, total: this.total }); }
     pick(list) { return list[Math.floor(this.io.random() * list.length)]; }
@@ -246,8 +312,15 @@
       this.screen = 'solve'; this.count = 0;
       this.ask(`Soru çözelim. ${this.levelText}`);
     }
-    startLearn(op) {
-      this.screen = 'learn'; this.op = op;
+    startMental(way, before) {
+      this.screen = 'learn'; this.way = way;
+      const key = 'yöntem' + way, { lesson, q } = mentalLesson(way, this.io.random, !this.lessonsSeen[key]);
+      this.lessonsSeen[key] = true;
+      this.lesson = lesson; this.q = q; this.phase = 'ask'; this.tries = 0;
+      this.say(`${before} ${lesson} Şimdi sıra sende. ${q.text}`);
+    }
+    startLearn(op) {                              // "çarpma" gibi bir işlem adı söylenince
+      this.screen = 'learn'; this.op = op; this.way = null;
       const first = !this.lessonsSeen[op];
       this.lessonsSeen[op] = true;
       this.lesson = lessonFor(op, this.io.random, first);
@@ -285,7 +358,11 @@
       if (this.screen === 'solve') this.count++;
       this.say(`${before} ${this.questionText()}`);
     }
-    next(before) { if (this.screen === 'learn') this.startLearn(this.op); else this.ask(before); }
+    next(before) { 
+      if (this.screen !== 'learn') return this.ask(before);
+      if (this.way === null) return this.startLearn(this.op);
+      this.startMental((this.way + 1) % MENTAL.length, before);
+    }
 
     record(ok, first) {
       this.log.push({ d: this.io.today(), ok, first });
@@ -384,7 +461,7 @@
       if (cmd && cmd.startsWith('level:')) return this.change({ level: cmd.slice(6) });
       if (cmd && cmd.startsWith('topic:')) {
         const op = cmd.slice(6);
-        if (op !== 'mix' && (this.screen === 'learnPick' || this.screen === 'learn')) return this.startLearn(op);
+        if (op !== 'mix' && this.screen === 'learn') return this.startLearn(op);
         return this.change({ topic: op });
       }
       switch (cmd) {
@@ -412,8 +489,7 @@
           this.before = this.screen; this.screen = 'break';
           return this.say('Mola verdik. Hazır olduğunda ekranın en altındaki büyük düğmeye dokun, kaldığımız yerden devam edelim.');
         case 'finish': return this.finish();
-        case 'learn': this.screen = 'learnPick'; this.q = null;
-          return this.say('Zihinden matematik ile başlayalım. Hangi konuyu öğrenmek istersin? Toplama, çıkarma, çarpma veya bölme diyebilirsin.');
+        case 'learn': return this.startMental(0, 'Zihinden matematik ile başlayalım.');
         case 'solve': return this.startSolve();
         case 'race': this.screen = 'racePick'; this.q = null;
           return this.say('Yarışma. Bilgisayarla mı, arkadaşınla mı yarışmak istersin? Süre sınırı istersen önce süreli de.');
@@ -442,7 +518,6 @@
           if (this.q) return this.next('Harika, devam!');
           if (this.screen === 'raceEnd') return this.startRace(this.race.rival);
           if (this.screen === 'racePick') return this.startRace('computer');
-          if (this.screen === 'learnPick') return this.say('Bir konu seç: Toplama, çıkarma, çarpma veya bölme.');
           return this.startSolve();
         case 'no':
           if (this.asking && this.phase === 'retry') return this.giveUp();
@@ -491,8 +566,7 @@
       switch (this.screen) {
         case 'welcome': return { title: 'Matematiğin Sesi', sub: 'Hazırlayan: Bilgehan BALCI', buttons: [b(TOUCH, 'yellow', 'başla'), b('Ekran okuyucuyla başla', 'blue')] };
         case 'menu': return { title: 'Ana menü', buttons: [b('Soru çöz', 'blue'), b('Konu öğren', 'green'), b('Yarışma', 'yellow'), b('Yardım', 'purple')] };
-        case 'learnPick': return { title: 'Konu öğren', buttons: [b('Toplama', 'green'), b('Çıkarma', 'blue'), b('Çarpma', 'yellow'), b('Bölme', 'purple'), home] };
-        case 'learn': return { title: 'Konu öğren', sub: OPS[this.op].name, q: this.q.show, buttons: [...qButtons, home] };
+        case 'learn': return { title: this.way === null ? 'Konu öğren' : 'Zihinden matematik', sub: this.way === null ? OPS[this.op].name : MENTAL[this.way].name, q: this.q.show, buttons: [...qButtons, home] };
         case 'solve': return { title: 'Soru çöz', sub: `Soru ${this.count}`, q: this.q.show, story: this.q.story, buttons: [...qButtons, home] };
         case 'racePick': return { title: 'Yarışma', buttons: [b('Bilgisayarla', 'blue'), b('Arkadaşımla', 'green'), home] };
         case 'race': {
@@ -516,6 +590,6 @@
     }
   }
 
-  const api = { App, norm, parseNumber, parseCommand, makeQuestion, hintFor, lessonFor, WELCOME, TOUCH, INTRO, OPS, LEVELS };
+  const api = { App, norm, parseNumber, parseCommand, makeQuestion, hintFor, lessonFor, mentalLesson, MENTAL, WELCOME, TOUCH, INTRO, OPS, LEVELS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.MS = api;
 })(typeof self !== 'undefined' ? self : this);

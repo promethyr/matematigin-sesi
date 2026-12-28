@@ -7,6 +7,14 @@
   const synth = window.speechSynthesis;
   const QUIET = ['welcome', 'break', 'done'];           // bu ekranlarda mikrofon kendiliğinden açılmaz
   const TIME_LIMIT = 30000;
+  const PITCH = 1.25;                                   // okuma sesini karşılama kaydının tonuna (262 Hz) yaklaştırır
+
+  // Karşılama metni kayıttan çalınır; kayıt yüklenemezse okuma sesi devreye girer.
+  let greeting = null;
+  fetch('giris-sesi.m4a').then(r => (r.ok ? r.arrayBuffer() : Promise.reject())).then(d => {
+    greeting = new Audio(URL.createObjectURL(new Blob([d], { type: 'audio/mp4' })));
+    greeting.preload = 'auto';
+  }).catch(() => {});
 
   let state = 'idle';                                   // idle | speaking | listening
   let turn = 0;                                         // eski ses olaylarını yok saymak için
@@ -23,10 +31,11 @@
     turn++;
     clearTimeout(timer); clearTimeout(watchdog);
     if (synth) synth.cancel();
+    if (greeting) { greeting.onended = greeting.onerror = null; greeting.pause(); }
     if (rec) { const r = rec; rec = null; r.onend = r.onresult = r.onerror = null; try { r.abort(); } catch (e) { /* zaten kapalı */ } }
     setState('idle');
   }
-  function say(text, then) {
+  function say(text, then, noRecording) {
     const busy = synth && (synth.speaking || synth.pending);
     stopAll();
     const mine = turn;
@@ -39,6 +48,7 @@
       return;
     }
     setState('speaking');
+    if (text === MS.WELCOME && greeting && !greeting.error && !noRecording) return playGreeting(mine, done, () => say(text, then, true));
     const list = pieces(text), tr = voices();
     const voice = tr.find(v => v.name === app.set.voice) || tr[0];
     let i = 0;
@@ -50,7 +60,7 @@
       const go = () => { if (!ended) { ended = true; clearTimeout(watchdog); step(); } };
       const u = current = new SpeechSynthesisUtterance(part);
       u.lang = 'tr-TR'; if (voice) u.voice = voice;
-      u.rate = app.set.rate; u.pitch = app.set.deep ? 0.7 : 1;
+      u.rate = app.set.rate; u.pitch = app.set.deep ? 0.7 : PITCH;
       u.onend = go;
       u.onerror = e => (e.error === 'not-allowed' && mine === turn ? needTouch() : go());
       watchdog = setTimeout(go, 4000 + part.length * 200 / app.set.rate);   // ses motoru takılırsa devam et
@@ -58,6 +68,18 @@
     };
     // iPhone ilk sesi yalnızca dokunuşun içinde başlatır; bekleme sadece önceki ses kesildiyse gerekir.
     if (busy) setTimeout(step, 60); else step();
+  }
+  function playGreeting(mine, done, fallback) {
+    const failed = e => { if (mine === turn) { if (e && e.name === 'NotAllowedError') needTouch(); else fallback(); } };
+    // iPhone okuma sesine ancak dokunuş içinde izin verir; sonraki sözler için şimdiden sessizce aç.
+    const u = current = new SpeechSynthesisUtterance(' ');
+    u.volume = 0; synth.speak(u);
+    greeting.currentTime = 0;
+    greeting.playbackRate = app.set.rate / 0.9;         // "daha yavaş" ve "daha hızlı" kayıtta da geçerli
+    greeting.onended = done;
+    greeting.onerror = failed;
+    watchdog = setTimeout(done, 40000);
+    greeting.play().catch(failed);
   }
   // "Başla" sesle söylendi ama tarayıcı dokunulmadan ses çıkarmaya izin vermedi.
   function needTouch() {
