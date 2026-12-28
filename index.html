@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matematiğin Sesi</title>
+<meta name="description" content="Ekrana bakmadan, sesle matematik öğren ve soru çöz.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#3d5a6c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="ikon-192.png">
+<link rel="apple-touch-icon" href="ikon-192.png">
+<link rel="stylesheet" href="style.css?v=2">
+</head>
+<body>
+<main id="app">
+  <h1 id="title" tabindex="-1">Matematiğin Sesi</h1>
+  <div id="score"></div>
+  <p id="sub"></p>
+  <p id="question"></p>
+  <div id="buttons" role="group" aria-label="Seçenekler"></div>
+  <form id="form" hidden>
+    <label for="typed">İstersen cevabını yaz</label>
+    <div class="row">
+      <input id="typed" type="text" autocomplete="off" enterkeyhint="send">
+      <button type="submit">Gönder</button>
+    </div>
+  </form>
+  <p id="heard"></p>
+  <p id="spoken" aria-hidden="true"></p>
+  <div id="live" class="hidden-text" aria-live="assertive" aria-atomic="true"></div>
+  <noscript>Bu uygulama için JavaScript açık olmalı.</noscript>
+</main>
+<footer>
+  <button id="mic" type="button">
+    <svg viewBox="0 0 24 24" width="44" height="44" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 22h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    <span id="micText">Başlamak için dokun</span>
+  </button>
+</footer>
+<script src="core.js?v=2"></script>
+<script src="app.js?v=2"></script>
+</body>
+</html>
