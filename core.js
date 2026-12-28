@@ -3,6 +3,9 @@
 (function (root) {
   'use strict';
 
+  // ---------- Metni cümlelere ayırma ----------
+  function pieces(text) { return (text.match(/[^.!?]+[.!?]*['’"]?\s*/g) || [text]).map(s => s.trim()).filter(Boolean); }
+
   // ---------- Söyleneni anlama ----------
   function norm(s) {
     return String(s).toLocaleLowerCase('tr')
@@ -590,6 +593,6 @@
     }
   }
 
-  const api = { App, norm, parseNumber, parseCommand, makeQuestion, hintFor, lessonFor, mentalLesson, MENTAL, WELCOME, TOUCH, INTRO, OPS, LEVELS };
+  const api = { App, pieces, norm, parseNumber, parseCommand, makeQuestion, hintFor, lessonFor, mentalLesson, MENTAL, WELCOME, TOUCH, INTRO, OPS, LEVELS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.MS = api;
 })(typeof self !== 'undefined' ? self : this);

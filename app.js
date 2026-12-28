@@ -8,35 +8,71 @@
   const QUIET = ['welcome', 'break', 'done'];           // bu ekranlarda mikrofon kendiliğinden açılmaz
   const TIME_LIMIT = 30000;
 
-  // Karşılama metni kayıttan çalınır; kayıt yüklenemezse okuma sesi devreye girer.
-  let greeting = null;
+  // ---------- Google sesi ve karşılama kaydı ----------
+  // Cümleler gerektiğinde Google Cloud Text-to-Speech'ten istenir ve cihazda saklanır; aynı cümle ikinci kez istenmez.
+  const GOOGLE = 'Google', GOOGLE_VOICE = 'tr-TR-Wavenet-B', STORE = 'google-ses-1', STORE_LIMIT = 800;
+  let googleOffUntil = self.GOOGLE_TTS_KEY ? 0 : Infinity;                 // hata olursa bir süre cihaz sesi kullanılır
+  const googleReady = () => Date.now() > googleOffUntil;
+  const player = new Audio();                           // tek oynatıcı: iPhone izni ilk dokunuşta buna verir
+  player.preload = 'auto';
+  let greeting = null, playerUrl = null;
   fetch('giris-sesi.m4a').then(r => (r.ok ? r.arrayBuffer() : Promise.reject())).then(d => {
-    greeting = new Audio(URL.createObjectURL(new Blob([d], { type: 'audio/mp4' })));
-    greeting.preload = 'auto';
+    greeting = new Blob([d], { type: 'audio/mp4' });
   }).catch(() => {});
+
+  const store = window.caches ? caches.open(STORE).catch(() => null) : Promise.resolve(null);
+  store.then(async c => {                               // eski kayıtları at ki telefonda yer kaplamasın
+    const keys = c ? await c.keys() : [];
+    for (const k of keys.slice(0, Math.max(0, keys.length - STORE_LIMIT))) await c.delete(k);
+  }).catch(() => {});
+  const pending = new Map();
+  function googleClip(text) {                           // cümlenin sesini verir: önce cihazdan, yoksa Google'dan
+    const pitch = app.set.deep ? -5 : 0, id = `ses/${GOOGLE_VOICE}/${pitch}/${encodeURIComponent(text)}`;
+    if (!pending.has(id)) pending.set(id, fetchClip(id, text, pitch).finally(() => pending.delete(id)));
+    return pending.get(id);
+  }
+  async function fetchClip(id, text, pitch) {
+    const c = await store, old = c && await c.match(id).catch(() => null);
+    if (old) return old.blob();
+    if (!googleReady()) throw new Error('google kapalı');
+    const stop = new AbortController(), limit = setTimeout(() => stop.abort(), 7000);
+    try {
+      const r = await fetch('https://texttospeech.googleapis.com/v1/text:synthesize', {
+        method: 'POST', signal: stop.signal,
+        headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': self.GOOGLE_TTS_KEY },
+        body: JSON.stringify({ input: { text }, voice: { languageCode: 'tr-TR', name: GOOGLE_VOICE }, audioConfig: { audioEncoding: 'MP3', speakingRate: 1, pitch } })
+      });
+      if (!r.ok) throw new Error('google ' + r.status);
+      const raw = atob((await r.json()).audioContent);
+      const blob = new Blob([Uint8Array.from(raw, x => x.charCodeAt(0))], { type: 'audio/mpeg' });
+      if (c) c.put(id, new Response(blob)).catch(() => {});
+      return blob;
+    } catch (e) {
+      googleOffUntil = Date.now() + (/google 4/.test(e.message) ? 600000 : 30000);   // kota/izin hatası: 10 dk, bağlantı: 30 sn
+      throw e;
+    } finally { clearTimeout(limit); }
+  }
 
   let state = 'idle';                                   // idle | speaking | listening
   let turn = 0;                                         // eski ses olaylarını yok saymak için
   let rec = null, silent = 0, micBlocked = false, timer = 0, watchdog = 0, audio = null, shownScreen = null, current = null;
 
   // ---------- Hoparlör ----------
-  // Seçilen ses Ahmet (Microsoft, Edge). O yoksa en doğal ses başa gelir: Microsoft'un diğer doğal sesleri, sonra cihazın geliştirilmiş sesleri.
+  // Google sesi çalışmazsa kullanılacak cihaz sesleri; en doğal olan başa gelir.
   const quality = v => (/ahmet/i.test(v.name) ? 4 : /natural|neural/i.test(v.name) ? 3 : /premium|enhanced|gelişmiş|geliştirilmiş|siri/i.test(v.name + v.voiceURI) ? 2 : /google|online/i.test(v.name) ? 1 : 0);
   const voices = () => (synth ? synth.getVoices() : []).filter(v => /^tr/i.test(v.lang)).sort((a, b) => quality(b) - quality(a));
   if (synth) synth.getVoices();                         // Chrome sesleri geç yükler
 
-  function pieces(text) {                               // uzun metin bazı tarayıcılarda yarıda kesilir
-    return text.match(/[^.!?]+[.!?]*['’"]?\s*/g) || [text];
-  }
+  const pieces = MS.pieces;                             // uzun metin bazı tarayıcılarda yarıda kesilir
   function stopAll() {
     turn++;
     clearTimeout(timer); clearTimeout(watchdog);
     if (synth) synth.cancel();
-    if (greeting) { greeting.onended = greeting.onerror = null; greeting.pause(); }
+    player.onended = player.onerror = null; player.pause();
     if (rec) { const r = rec; rec = null; r.onend = r.onresult = r.onerror = null; try { r.abort(); } catch (e) { /* zaten kapalı */ } }
     setState('idle');
   }
-  function say(text, then, noRecording) {
+  function say(text, then, deviceOnly) {
     const busy = synth && (synth.speaking || synth.pending);
     stopAll();
     const mine = turn;
@@ -49,10 +85,24 @@
       return;
     }
     setState('speaking');
-    if (text === MS.WELCOME && greeting && !greeting.error && !noRecording) return playGreeting(mine, done, () => say(text, then, true));
     const list = pieces(text), tr = voices();
-    let voice = tr.find(v => v.name === app.set.voice) || tr[0];
-    let i = 0;
+    let voice = tr.find(v => v.name === app.set.voice);
+    if (text === MS.WELCOME && greeting && !deviceOnly) { unlock(); return play(greeting, mine, done, () => say(text, then, true)); }
+    if (!voice && !deviceOnly) {                        // başka ses seçilmediyse Google sesi
+      unlock();
+      const clips = list.map(p => googleClip(p));
+      clips.forEach(c => c.catch(() => {}));
+      const next = n => {
+        if (mine !== turn) return;
+        if (n >= list.length) return done();
+        const device = () => { if (mine === turn) speakOnDevice(n); };                // Google olmadı: kaldığı yerden cihaz sesi
+        clips[n].then(b => { if (mine === turn) play(b, mine, () => next(n + 1), device); }, device);
+      };
+      return next(0);
+    }
+    speakOnDevice(0);
+    function speakOnDevice(i) {
+    voice = voice || tr[0];
     const step = () => {
       if (mine !== turn) return;
       if (i >= list.length) return done();
@@ -75,18 +125,30 @@
     };
     // iPhone ilk sesi yalnızca dokunuşun içinde başlatır; bekleme sadece önceki ses kesildiyse gerekir.
     if (busy) setTimeout(step, 60); else step();
+    }
   }
-  function playGreeting(mine, done, fallback) {
-    const failed = e => { if (mine === turn) { if (e && e.name === 'NotAllowedError') needTouch(); else fallback(); } };
-    // iPhone okuma sesine ancak dokunuş içinde izin verir; sonraki sözler için şimdiden sessizce aç.
+  // iPhone okuma sesine ve oynatıcıya ancak dokunuş içinde izin verir; ikisini de ilk fırsatta sessizce aç.
+  let unlocked = false;
+  const SILENCE = 'data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQgAAAAAAAAAAAAAAA==';
+  function unlock() {
+    if (unlocked || !(navigator.userActivation ? navigator.userActivation.isActive : app.screen !== 'welcome')) return;
+    unlocked = true;
     const u = current = new SpeechSynthesisUtterance(' ');
     u.volume = 0; synth.speak(u);
-    greeting.currentTime = 0;
-    greeting.playbackRate = app.set.rate / 0.9;         // "daha yavaş" ve "daha hızlı" kayıtta da geçerli
-    greeting.onended = done;
-    greeting.onerror = failed;
-    watchdog = setTimeout(done, 40000);
-    greeting.play().catch(failed);
+    player.src = SILENCE;
+    player.play().catch(() => {});
+  }
+  function play(blob, mine, done, fallback) {
+    const speed = app.set.rate / 0.9;                   // "daha yavaş" ve "daha hızlı"
+    const failed = e => { if (mine === turn && !(e && e.name === 'AbortError')) { if (e && e.name === 'NotAllowedError') needTouch(); else fallback(); } };
+    if (playerUrl) URL.revokeObjectURL(playerUrl);
+    player.src = playerUrl = URL.createObjectURL(blob);
+    player.defaultPlaybackRate = player.playbackRate = speed;
+    player.onended = done;
+    player.onerror = failed;
+    clearTimeout(watchdog);
+    player.onloadedmetadata = () => { if (mine === turn) { clearTimeout(watchdog); watchdog = setTimeout(done, player.duration / speed * 1000 + 4000); } };
+    player.play().catch(failed);
   }
   // "Başla" sesle söylendi ama tarayıcı dokunulmadan ses çıkarmaya izin vermedi.
   function needTouch() {
@@ -206,7 +268,7 @@
     say, changed: render,
     sound: k => (k === 'good' ? tone([660, 880], 0.13) : tone([260], 0.25)),
     nextVoice: () => {
-      const list = [...new Set(voices().map(v => v.name))];
+      const list = [...(self.GOOGLE_TTS_KEY ? [GOOGLE] : []), ...new Set(voices().map(v => v.name))];
       if (list.length < 2) return null;
       const now = Math.max(0, list.indexOf(app.set.voice));
       app.set.voice = list[(now + 1) % list.length]; app.save();
