@@ -50,3 +50,4 @@ footer { position: sticky; bottom: 0; padding: .5rem 1rem max(.75rem, env(safe-a
 .welcome #buttons { flex: 1; grid-template-rows: 1fr auto; }
 .welcome #buttons button:first-child { font-size: 2rem; line-height: 1.3; font-weight: 700; }
 .welcome #spoken { display: none; }
+#copyright { margin: .4rem 0 0; font-size: .9rem; }

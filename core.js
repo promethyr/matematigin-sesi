@@ -1,4 +1,4 @@
-// Matematiğin Sesi – uygulamanın beyni.
+// Matematiğin Sesi – uygulamanın beyni. © 2026 Bilgehan BALCI
 // Ekran, hoparlör ve mikrofon burada yok; bu yüzden testler.js ile denenebilir.
 (function (root) {
   'use strict';
@@ -202,7 +202,8 @@
     + 'Başla. Tekrar et. Daha yavaş. Daha hızlı. İpucu ver. Sonraki soru. Yardım. Ana menüye dön. Mola. Bitir.';
   const HELP = 'Yardım. Soruyu dinle ve cevabını söyle. ' + COMMAND_LIST + ' '
     + 'Kolay, orta veya zor diyerek seviyeyi değiştirebilirsin. Kaç doğru yaptığını duymak için başarılarım, ses ve diğer seçenekler için ayarlar de. '
-    + 'Mikrofon düğmesi ekranın en altındadır. Ben konuşurken ona dokunursan susarım ve seni dinlerim.';
+    + 'Mikrofon düğmesi ekranın en altındadır. Ben konuşurken ona dokunursan susarım ve seni dinlerim. '
+    + 'Matematiğin Sesi, Bilgehan Balcı tarafından hazırlandı.';
   const PRAISE = ['Tebrikler! Doğru cevap.', 'Harika gidiyorsun! Doğru cevap.', 'Çok güzel! Doğru cevap.', 'Aferin! Doğru cevap.'];
   const COURAGE = ['Bu cevap doğru değil.', 'Olmadı ama başarabilirsin!', 'Henüz değil, çok uğraşıyorsun!'];
   const RATES = [0.6, 0.75, 0.9, 1, 1.2, 1.4];
@@ -232,7 +233,7 @@
     // --- Ekran geçişleri ---
     open() {                                    // ilk dokunuştan sonra
       this.screen = 'menu';
-      this.say(`${WELCOME} Bu uygulamayı Bilgehan Balcı hazırladı. ${COMMAND_LIST} Ben konuşurken beni durdurmak için ekranın en altındaki büyük düğmeye dokun. Konu öğrenmek mi, soru çözmek mi, yarışmak mı istersin?`);
+      this.say(WELCOME);                          // belgedeki metnin aynısı; ekleme yapma
     }
     menu(before) { this.screen = 'menu'; this.q = null; this.say((before ? before + ' ' : '') + MENU); }
     startSolve() {
