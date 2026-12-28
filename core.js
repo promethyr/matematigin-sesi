@@ -201,7 +201,7 @@
   const COMMAND_LIST = 'Şu komutları kullanabilirsin: '
     + 'Başla. Tekrar et. Daha yavaş. Daha hızlı. İpucu ver. Sonraki soru. Yardım. Ana menüye dön. Mola. Bitir.';
   const HELP = 'Yardım. Soruyu dinle ve cevabını söyle. ' + COMMAND_LIST + ' '
-    + 'Kolay, orta veya zor diyerek seviyeyi değiştirebilirsin. Kaç doğru yaptığını duymak için başarılarım, ses ve diğer seçenekler için ayarlar de. '
+    + 'Kolay, orta veya zor diyerek seviyeyi değiştirebilirsin. '
     + 'Mikrofon düğmesi ekranın en altındadır. Ben konuşurken ona dokunursan susarım ve seni dinlerim. '
     + 'Matematiğin Sesi, Bilgehan Balcı tarafından hazırlandı.';
   const PRAISE = ['Tebrikler! Doğru cevap.', 'Harika gidiyorsun! Doğru cevap.', 'Çok güzel! Doğru cevap.', 'Aferin! Doğru cevap.'];
