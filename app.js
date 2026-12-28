@@ -63,7 +63,15 @@
   function needTouch() {
     stopAll();
     app.screen = 'welcome'; app.q = null; render(); setState('idle');
-    $('spoken').textContent = $('live').textContent = 'Sesimi açmak için ekranın herhangi bir yerine bir kez dokun.';
+    $('spoken').textContent = $('live').textContent = MS.TOUCH;
+    listenForStart();
+  }
+  // Mikrofona daha önce izin verildiyse "başla" demek de yeter.
+  function listenForStart() {
+    if (!Recognition || !navigator.permissions || app.set.reader) return;
+    const mine = turn;
+    navigator.permissions.query({ name: 'microphone' })
+      .then(p => { if (p.state === 'granted' && mine === turn && app.screen === 'welcome' && !document.hidden) listen(); }).catch(() => {});
   }
   function afterSpeech() {
     if (app.screen === 'race' && app.set.timed) timer = setTimeout(() => app.timeUp(), TIME_LIMIT);
@@ -144,6 +152,7 @@
     $('score').replaceChildren(...(v.score || []).map(t => Object.assign(document.createElement('span'), { textContent: t })));
     $('form').hidden = QUIET.includes(app.screen);
     $('typed').inputMode = app.asking ? 'numeric' : 'text';
+    document.body.classList.toggle('welcome', app.screen === 'welcome');
     box.classList.toggle('single', v.buttons.length < 7);
     // Düğmeleri yerinde güncelle ki ekran okuyucunun odağı kaybolmasın.
     while (box.children.length > v.buttons.length) box.lastChild.remove();
@@ -205,10 +214,7 @@
   window.addEventListener('pagehide', stopAll);
 
   render(); setState('idle');
-  // Mikrofona daha önce izin verildiyse "başla" demek yeter.
-  if (Recognition && navigator.permissions) {
-    navigator.permissions.query({ name: 'microphone' })
-      .then(p => { if (p.state === 'granted' && app.screen === 'welcome' && !document.hidden) listen(); }).catch(() => {});
-  }
+  // Çağrıyı seslendirmeyi dene; tarayıcı izin vermezse yazı ekranda kalır ve ekran okuyucuya iletilir.
+  say(MS.TOUCH, listenForStart);
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

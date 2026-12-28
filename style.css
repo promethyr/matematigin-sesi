@@ -45,3 +45,8 @@ footer { position: sticky; bottom: 0; padding: .5rem 1rem max(.75rem, env(safe-a
 @media (prefers-reduced-motion: reduce) { #mic.listening svg { animation: none; } }
 .hidden-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 #buttons button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+/* İlk ekran: neredeyse bütün ekran tek bir başlat düğmesidir */
+.welcome main { display: flex; flex-direction: column; }
+.welcome #buttons { flex: 1; grid-template-rows: 1fr auto; }
+.welcome #buttons button:first-child { font-size: 2rem; line-height: 1.3; font-weight: 700; }
+.welcome #spoken { display: none; }

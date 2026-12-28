@@ -195,6 +195,7 @@
   // ---------- Uygulama ----------
   const WELCOME = 'Merhaba! Matematiğin Sesi’ne hoş geldin. Burada matematik öğrenebilir, soru çözebilir veya yarışma yapabilirsin. '
     + 'Seçimini ve cevaplarını sesli söyle. Yardım almak için ‘yardım’, soruyu yeniden dinlemek için ‘tekrar et’ diyebilirsin. Hazırsan başlayalım!';
+  const TOUCH = 'Başlamak için ekranda herhangi bir yere dokun.';
   const MENU = 'Ana menü. Seçenekler: Konu öğren. Soru çöz. Yarışma. Yardım. Hangisini istersin?';
   const COMMAND_LIST = 'Şu komutları kullanabilirsin: '
     + 'Başla. Tekrar et. Daha yavaş. Daha hızlı. İpucu ver. Sonraki soru. Yardım. Ana menüye dön. Mola. Bitir.';
@@ -230,7 +231,7 @@
     // --- Ekran geçişleri ---
     open() {                                    // ilk dokunuştan sonra
       this.screen = 'menu';
-      this.say(`${WELCOME} ${COMMAND_LIST} Ben konuşurken beni durdurmak için ekranın en altındaki büyük düğmeye dokun. Konu öğrenmek mi, soru çözmek mi, yarışmak mı istersin?`);
+      this.say(`${WELCOME} Bu uygulamayı Bilgehan Balcı hazırladı. ${COMMAND_LIST} Ben konuşurken beni durdurmak için ekranın en altındaki büyük düğmeye dokun. Konu öğrenmek mi, soru çözmek mi, yarışmak mı istersin?`);
     }
     menu(before) { this.screen = 'menu'; this.q = null; this.say((before ? before + ' ' : '') + MENU); }
     startSolve() {
@@ -480,7 +481,7 @@
       const home = b('Ana menüye dön', 'purple');
       const s = this.set;
       switch (this.screen) {
-        case 'welcome': return { title: 'Matematiğin Sesi', buttons: [b('Başla', 'yellow'), b('Ekran okuyucuyla başla', 'blue')] };
+        case 'welcome': return { title: 'Matematiğin Sesi', sub: 'Hazırlayan: Bilgehan BALCI', buttons: [b(TOUCH, 'yellow', 'başla'), b('Ekran okuyucuyla başla', 'blue')] };
         case 'menu': return { title: 'Ana menü', buttons: [b('Konu öğren', 'green'), b('Soru çöz', 'blue'), b('Yarışma', 'yellow'), b('Yardım', 'purple')] };
         case 'learnPick': return { title: 'Konu öğren', buttons: [b('Toplama', 'green'), b('Çıkarma', 'blue'), b('Çarpma', 'yellow'), b('Bölme', 'purple'), home] };
         case 'learn': return { title: 'Konu öğren', sub: OPS[this.op].name, q: this.q.show, buttons: [...qButtons, home] };
@@ -507,6 +508,6 @@
     }
   }
 
-  const api = { App, norm, parseNumber, parseCommand, makeQuestion, hintFor, lessonFor, WELCOME, OPS, LEVELS };
+  const api = { App, norm, parseNumber, parseCommand, makeQuestion, hintFor, lessonFor, WELCOME, TOUCH, OPS, LEVELS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.MS = api;
 })(typeof self !== 'undefined' ? self : this);
