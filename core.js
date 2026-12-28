@@ -1,4 +1,4 @@
-// Matematiğin Sesi – uygulamanın beyni. © 2026 Bilgehan BALCI
+// Matematiğin Sesi – uygulamanın beyni. Bilgehan BALCI
 // Ekran, hoparlör ve mikrofon burada yok; bu yüzden testler.js ile denenebilir.
 (function (root) {
   'use strict';
@@ -116,16 +116,17 @@
   };
   const LEVELS = ['kolay', 'orta', 'zor'];
 
+  // Sayı aralıkları 5. sınıf düzeyine göre seçildi.
   function makeQuestion(op, level, rnd, plain) {
     const int = (lo, hi) => lo + Math.floor(rnd() * (hi - lo + 1));
     let a, b, answer;
     if (op === '+' || op === '-') {
-      const [lo, hi] = { kolay: [2, 10], orta: [11, 49], zor: [101, 499] }[level];
+      const [lo, hi] = { kolay: [15, 99], orta: [101, 499], zor: [250, 999] }[level];
       const x = int(lo, hi), y = int(lo, hi);
       if (op === '+') { a = x; b = y; answer = x + y; } else { a = x + y; b = y; answer = x; }
     } else {
-      const [x, y] = level === 'kolay' ? [int(2, 5), int(2, 5)]
-        : level === 'orta' ? [int(3, 9), int(3, 9)] : [int(11, 25), int(3, 9)];
+      const [x, y] = level === 'kolay' ? [int(6, 12), int(3, 9)]
+        : level === 'orta' ? [int(11, 25), int(3, 9)] : [int(12, 30), int(11, 15)];
       if (op === '*') { a = x; b = y; answer = x * y; } else { a = x * y; b = y; answer = x; }
     }
     const q = { op, a, b, answer };
@@ -153,6 +154,7 @@
     if (op === '+') {
       const big = b >= 100 ? Math.floor(b / 100) * 100 : Math.floor(b / 10) * 10;
       if (big && b - big) return `İkinci sayıyı parçala. ${a} artı ${big}, ${a + big} eder. Şimdi ${b - big} daha ekle.`;
+      if (big) return `${b} sayısının birler basamağı sıfır. Bu yüzden ${a} sayısının birler basamağı değişmez.`;
       const gap = (10 - a % 10) % 10;
       if (gap && b > gap) return `Önce onluğa tamamla. ${a} artı ${gap}, ${a + gap} eder. Geriye eklemen gereken ${b - gap} kaldı.`;
       return `${a} sayısından başla ve ${b} tane ileri say.`;
@@ -160,10 +162,14 @@
     if (op === '-') {
       const big = b >= 100 ? Math.floor(b / 100) * 100 : Math.floor(b / 10) * 10;
       if (big && b - big) return `İkinci sayıyı parçala. ${a} eksi ${big}, ${a - big} eder. Şimdi ${b - big} daha çıkar.`;
+      if (big) return `${b} sayısının birler basamağı sıfır. Bu yüzden ${a} sayısının birler basamağı değişmez.`;
       return `Tersinden düşün. ${b} sayısına kaç eklersen ${a} eder?`;
     }
     if (op === '*') {
-      if (a > 10) return `İlk sayıyı parçala. 10 çarpı ${b}, ${10 * b} eder. ${a - 10} çarpı ${b}, ${(a - 10) * b} eder. İkisini topla.`;
+      if (b > 10) return `İkinci sayıyı parçala. ${a} çarpı 10, ${a * 10} eder. ${a} çarpı ${b - 10}, ${a * (b - 10)} eder. İkisini topla.`;
+      const tens = Math.floor(a / 10) * 10;
+      if (a > 10 && a === tens) return `Önce sıfırı düşünme. ${a / 10} çarpı ${b}, ${a / 10 * b} eder. Sonra sonuna bir sıfır koy.`;
+      if (a > 10) return `İlk sayıyı parçala. ${tens} çarpı ${b}, ${tens * b} eder. ${a - tens} çarpı ${b}, ${(a - tens) * b} eder. İkisini topla.`;
       return `${a - 1} çarpı ${b}, ${(a - 1) * b} eder. Üzerine bir tane daha ${b} ekle.`;
     }
     const near = answer > 10 ? 10 : answer - 1;
@@ -197,7 +203,7 @@
     + 'Seçimini ve cevaplarını sesli söyle. Yardım almak için ‘yardım’, soruyu yeniden dinlemek için ‘tekrar et’ diyebilirsin. Hazırsan başlayalım!';
   const TOUCH = 'Başlamak için ekranda herhangi bir yere dokun.';
   const INTRO = 'Matematiğin Sesi. Hazırlayan: Bilgehan Balcı.';
-  const MENU = 'Ana menü. Seçenekler: Konu öğren. Soru çöz. Yarışma. Yardım. Hangisini istersin?';
+  const MENU = 'Ana menü. Seçenekler: Soru çöz. Konu öğren. Yarışma. Yardım. Hangisini istersin?';
   const COMMAND_LIST = 'Şu komutları kullanabilirsin: '
     + 'Başla. Tekrar et. Daha yavaş. Daha hızlı. İpucu ver. Sonraki soru. Yardım. Ana menüye dön. Mola. Bitir.';
   const HELP = 'Yardım. Soruyu dinle ve cevabını söyle. ' + COMMAND_LIST + ' '
@@ -407,7 +413,7 @@
           return this.say('Mola verdik. Hazır olduğunda ekranın en altındaki büyük düğmeye dokun, kaldığımız yerden devam edelim.');
         case 'finish': return this.finish();
         case 'learn': this.screen = 'learnPick'; this.q = null;
-          return this.say('Hangi konuyu öğrenmek istersin? Toplama, çıkarma, çarpma veya bölme diyebilirsin.');
+          return this.say('Zihinden matematik ile başlayalım. Hangi konuyu öğrenmek istersin? Toplama, çıkarma, çarpma veya bölme diyebilirsin.');
         case 'solve': return this.startSolve();
         case 'race': this.screen = 'racePick'; this.q = null;
           return this.say('Yarışma. Bilgisayarla mı, arkadaşınla mı yarışmak istersin? Süre sınırı istersen önce süreli de.');
@@ -484,7 +490,7 @@
       const s = this.set;
       switch (this.screen) {
         case 'welcome': return { title: 'Matematiğin Sesi', sub: 'Hazırlayan: Bilgehan BALCI', buttons: [b(TOUCH, 'yellow', 'başla'), b('Ekran okuyucuyla başla', 'blue')] };
-        case 'menu': return { title: 'Ana menü', buttons: [b('Konu öğren', 'green'), b('Soru çöz', 'blue'), b('Yarışma', 'yellow'), b('Yardım', 'purple')] };
+        case 'menu': return { title: 'Ana menü', buttons: [b('Soru çöz', 'blue'), b('Konu öğren', 'green'), b('Yarışma', 'yellow'), b('Yardım', 'purple')] };
         case 'learnPick': return { title: 'Konu öğren', buttons: [b('Toplama', 'green'), b('Çıkarma', 'blue'), b('Çarpma', 'yellow'), b('Bölme', 'purple'), home] };
         case 'learn': return { title: 'Konu öğren', sub: OPS[this.op].name, q: this.q.show, buttons: [...qButtons, home] };
         case 'solve': return { title: 'Soru çöz', sub: `Soru ${this.count}`, q: this.q.show, story: this.q.story, buttons: [...qButtons, home] };

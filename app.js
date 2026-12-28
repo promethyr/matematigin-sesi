@@ -1,4 +1,4 @@
-// Matematiğin Sesi – ekran, hoparlör ve mikrofon. © 2026 Bilgehan BALCI
+// Matematiğin Sesi – ekran, hoparlör ve mikrofon. Bilgehan BALCI
 (function () {
   'use strict';
   const $ = id => document.getElementById(id);
