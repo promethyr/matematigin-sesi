@@ -196,6 +196,7 @@
   const WELCOME = 'Merhaba! Matematiğin Sesi’ne hoş geldin. Burada matematik öğrenebilir, soru çözebilir veya yarışma yapabilirsin. '
     + 'Seçimini ve cevaplarını sesli söyle. Yardım almak için ‘yardım’, soruyu yeniden dinlemek için ‘tekrar et’ diyebilirsin. Hazırsan başlayalım!';
   const TOUCH = 'Başlamak için ekranda herhangi bir yere dokun.';
+  const INTRO = 'Matematiğin Sesi. Hazırlayan: Bilgehan Balcı.';
   const MENU = 'Ana menü. Seçenekler: Konu öğren. Soru çöz. Yarışma. Yardım. Hangisini istersin?';
   const COMMAND_LIST = 'Şu komutları kullanabilirsin: '
     + 'Başla. Tekrar et. Daha yavaş. Daha hızlı. İpucu ver. Sonraki soru. Yardım. Ana menüye dön. Mola. Bitir.';
@@ -231,7 +232,7 @@
     // --- Ekran geçişleri ---
     open() {                                    // ilk dokunuştan sonra
       this.screen = 'menu';
-      this.say(`${WELCOME} Bu uygulamayı Bilgehan Balcı hazırladı. ${COMMAND_LIST} Ben konuşurken beni durdurmak için ekranın en altındaki büyük düğmeye dokun. Konu öğrenmek mi, soru çözmek mi, yarışmak mı istersin?`);
+      this.say(`${INTRO} ${WELCOME} ${COMMAND_LIST} Ben konuşurken beni durdurmak için ekranın en altındaki büyük düğmeye dokun. Konu öğrenmek mi, soru çözmek mi, yarışmak mı istersin?`);
     }
     menu(before) { this.screen = 'menu'; this.q = null; this.say((before ? before + ' ' : '') + MENU); }
     startSolve() {
@@ -508,6 +509,6 @@
     }
   }
 
-  const api = { App, norm, parseNumber, parseCommand, makeQuestion, hintFor, lessonFor, WELCOME, TOUCH, OPS, LEVELS };
+  const api = { App, norm, parseNumber, parseCommand, makeQuestion, hintFor, lessonFor, WELCOME, TOUCH, INTRO, OPS, LEVELS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.MS = api;
 })(typeof self !== 'undefined' ? self : this);

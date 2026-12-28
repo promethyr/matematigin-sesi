@@ -63,7 +63,7 @@
   function needTouch() {
     stopAll();
     app.screen = 'welcome'; app.q = null; render(); setState('idle');
-    $('spoken').textContent = $('live').textContent = MS.TOUCH;
+    $('spoken').textContent = $('live').textContent = `${MS.INTRO} ${MS.TOUCH}`;
     listenForStart();
   }
   // Mikrofona daha önce izin verildiyse "başla" demek de yeter.
@@ -215,6 +215,6 @@
 
   render(); setState('idle');
   // Çağrıyı seslendirmeyi dene; tarayıcı izin vermezse yazı ekranda kalır ve ekran okuyucuya iletilir.
-  say(MS.TOUCH, listenForStart);
+  say(`${MS.INTRO} ${MS.TOUCH}`, listenForStart);
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
