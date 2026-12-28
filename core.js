@@ -232,7 +232,7 @@
     // --- Ekran geçişleri ---
     open() {                                    // ilk dokunuştan sonra
       this.screen = 'menu';
-      this.say(`${INTRO} ${WELCOME} ${COMMAND_LIST} Ben konuşurken beni durdurmak için ekranın en altındaki büyük düğmeye dokun. Konu öğrenmek mi, soru çözmek mi, yarışmak mı istersin?`);
+      this.say(`${WELCOME} Bu uygulamayı Bilgehan Balcı hazırladı. ${COMMAND_LIST} Ben konuşurken beni durdurmak için ekranın en altındaki büyük düğmeye dokun. Konu öğrenmek mi, soru çözmek mi, yarışmak mı istersin?`);
     }
     menu(before) { this.screen = 'menu'; this.q = null; this.say((before ? before + ' ' : '') + MENU); }
     startSolve() {
