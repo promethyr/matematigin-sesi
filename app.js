@@ -80,7 +80,7 @@
     const done = () => { if (mine === turn) { clearTimeout(watchdog); setState('idle'); (then || afterSpeech)(); } };
     if (app.set.reader || !synth) {                     // yazıyı ekran okuyucu okusun
       $('live').textContent = '';
-      setTimeout(() => { if (mine === turn) $('live').textContent = text; }, 80);
+      setTimeout(() => { if (mine === turn) $('live').textContent = text.replace(/(\d)\.(?=\s|$)/g, '$1;'); }, 80);
       watchdog = setTimeout(done, 1500 + text.length * 75);
       return;
     }

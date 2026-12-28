@@ -1,5 +1,5 @@
 // İnternet yokken de uygulamanın açılmasını sağlar. (Ses tanıma yine internet isteyebilir.)
-const CACHE = 'matematigin-sesi-18';
+const CACHE = 'matematigin-sesi-19';
 const FILES = ['./', 'index.html', 'style.css', 'core.js', 'app.js', 'manifest.webmanifest', 'ikon-192.png', 'ikon-512.png', 'giris-sesi.m4a', 'google-anahtar.js'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(

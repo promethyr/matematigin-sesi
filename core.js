@@ -4,7 +4,8 @@
   'use strict';
 
   // ---------- Metni cümlelere ayırma ----------
-  function pieces(text) { return (text.match(/[^.!?]+[.!?]*['’"]?\s*/g) || [text]).map(s => s.trim()).filter(Boolean); }
+  // Sayıdan sonraki nokta atılır: ses "Soru 1." yazısını "soru birinci" diye okuyor.
+  function pieces(text) { return (text.match(/[^.!?]+[.!?]*['’"]?\s*/g) || [text]).map(s => s.trim().replace(/(\d)\.$/, '$1')).filter(Boolean); }
 
   // ---------- Söyleneni anlama ----------
   function norm(s) {
