@@ -147,15 +147,19 @@
     player.onended = done;
     player.onerror = failed;
     clearTimeout(watchdog);
-    player.onloadedmetadata = () => { if (mine === turn) { clearTimeout(watchdog); watchdog = setTimeout(done, player.duration / speed * 1000 + 4000); } };
+    watchdog = setTimeout(() => { player.pause(); failed(); }, 10000);                // ses hiç başlamazsa cihaz sesine geç
+    player.onloadedmetadata = () => {
+      if (mine !== turn) return;
+      const length = Number.isFinite(player.duration) ? player.duration : 30;         // bazı telefonlar süreyi bilmez; konuşmayı kesme
+      clearTimeout(watchdog); watchdog = setTimeout(done, length / speed * 1000 + 4000);
+    };
     player.play().catch(failed);
   }
   // "Başla" sesle söylendi ama tarayıcı dokunulmadan ses çıkarmaya izin vermedi.
   function needTouch() {
     stopAll();
     app.screen = 'welcome'; app.q = null; render(); setState('idle');
-    $('spoken').textContent = $('live').textContent = `${MS.INTRO} ${MS.TOUCH}`;
-    listenForStart();
+    $('spoken').textContent = $('live').textContent = `${MS.INTRO} ${MS.TOUCH}`;   // ses çıkmıyorsa dinleme de: yalnızca dokunuş ses iznini açar
   }
   // Mikrofona daha önce izin verildiyse "başla" demek de yeter.
   function listenForStart() {

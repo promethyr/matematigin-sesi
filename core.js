@@ -300,7 +300,7 @@
     }
     save() { this.io.save({ set: this.set, log: this.log, total: this.total }); }
     pick(list) { return list[Math.floor(this.io.random() * list.length)]; }
-    say(text) { this.last = text; this.io.changed(); this.io.say(text); }
+    say(text, then) { this.last = text; this.io.changed(); this.io.say(text, then); }
     get asking() { return !!this.q && ['solve', 'learn', 'race'].includes(this.screen) && this.phase !== 'after'; }
     get levelText() {
       return `Seviye ${this.set.level}, konu ${this.set.topic === 'mix' ? 'karışık' : OPS[this.set.topic].name}.`;
@@ -309,12 +309,12 @@
     // --- Ekran geçişleri ---
     open() {                                    // ilk dokunuştan sonra
       this.screen = 'menu';
-      this.say(WELCOME);                          // belgedeki metnin aynısı; ekleme yapma
+      this.say(WELCOME, () => this.menu());       // metin belgedekinin aynısı, ekleme yapma; bitince menü okunur
     }
     menu(before) { this.screen = 'menu'; this.q = null; this.say((before ? before + ' ' : '') + MENU); }
     startSolve() {
       this.screen = 'solve'; this.count = 0;
-      this.ask(`Soru çözelim. ${this.levelText}`);
+      this.ask('Soru çözelim.');
     }
     startMental(way, before) {
       this.screen = 'learn'; this.way = way;
@@ -543,8 +543,9 @@
     }
     change(part) {
       Object.assign(this.set, part); this.save();
-      if (this.screen === 'solve') return this.ask(`Tamam. ${this.levelText}`);
-      this.aside(`Tamam. ${this.levelText}`);
+      const text = part.level ? `Tamam. Seviye ${part.level}.` : `Tamam. Konu ${part.topic === 'mix' ? 'karışık' : OPS[part.topic].name}.`;   // yalnızca değişeni söyle
+      if (this.screen === 'solve') return this.ask(text);
+      this.aside(text);
     }
     resume() {
       this.screen = this.before || 'menu';
