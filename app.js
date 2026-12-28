@@ -20,8 +20,8 @@
   let rec = null, silent = 0, micBlocked = false, timer = 0, watchdog = 0, audio = null, shownScreen = null, current = null;
 
   // ---------- Hoparlör ----------
-  // En doğal ses başa gelir: önce Microsoft'un doğal sesleri (Edge), sonra cihazın geliştirilmiş sesleri.
-  const quality = v => (/natural|neural/i.test(v.name) ? 3 : /premium|enhanced|gelişmiş|geliştirilmiş|siri/i.test(v.name + v.voiceURI) ? 2 : /google|online/i.test(v.name) ? 1 : 0);
+  // Seçilen ses Ahmet (Microsoft, Edge). O yoksa en doğal ses başa gelir: Microsoft'un diğer doğal sesleri, sonra cihazın geliştirilmiş sesleri.
+  const quality = v => (/ahmet/i.test(v.name) ? 4 : /natural|neural/i.test(v.name) ? 3 : /premium|enhanced|gelişmiş|geliştirilmiş|siri/i.test(v.name + v.voiceURI) ? 2 : /google|online/i.test(v.name) ? 1 : 0);
   const voices = () => (synth ? synth.getVoices() : []).filter(v => /^tr/i.test(v.lang)).sort((a, b) => quality(b) - quality(a));
   if (synth) synth.getVoices();                         // Chrome sesleri geç yükler
 
